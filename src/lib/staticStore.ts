@@ -56,13 +56,19 @@ function createDefaultStaticState(): StaticStoredState {
   };
 }
 
+let memoryStaticState: StaticStoredState | null = null;
+let memoryStaticAuth: StaticAdminAuth | null = null;
+
 function loadStaticState(): StaticStoredState {
+  if (memoryStaticState) {
+    return memoryStaticState;
+  }
   try {
     const raw = window.localStorage.getItem(STATIC_DB_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<StaticStoredState>;
       const fallback = createDefaultStaticState();
-      return {
+      const merged: StaticStoredState = {
         settings: parsed.settings ?? fallback.settings,
         categories:
           Array.isArray(parsed.categories) && parsed.categories.length > 0
@@ -79,9 +85,11 @@ function loadStaticState(): StaticStoredState {
             : fallback.dailyHistory,
         messages: Array.isArray(parsed.messages) ? parsed.messages : [],
       };
+      memoryStaticState = merged;
+      return merged;
     }
   } catch {
-    // Ignore localStorage parse errors
+    // Ignore localStorage parse/security errors
   }
   const initial = createDefaultStaticState();
   saveStaticState(initial);
@@ -89,10 +97,11 @@ function loadStaticState(): StaticStoredState {
 }
 
 function saveStaticState(state: StaticStoredState): void {
+  memoryStaticState = state;
   try {
     window.localStorage.setItem(STATIC_DB_KEY, JSON.stringify(state));
   } catch {
-    // Ignore quota or storage errors
+    // Ignore quota or iframe storage errors
   }
 }
 
@@ -178,13 +187,20 @@ function generateSalt(): string {
 }
 
 function getStoredAuth(): StaticAdminAuth | null {
+  if (memoryStaticAuth) {
+    return memoryStaticAuth;
+  }
   try {
     const raw = window.localStorage.getItem(STATIC_AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StaticAdminAuth;
-    return parsed?.salt && parsed?.hash ? parsed : null;
-  } catch {
+    if (parsed?.salt && parsed?.hash) {
+      memoryStaticAuth = parsed;
+      return parsed;
+    }
     return null;
+  } catch {
+    return memoryStaticAuth;
   }
 }
 
@@ -203,12 +219,19 @@ export async function claimStaticAdminPassword(
   if (getStoredAuth()) {
     throw new Error('Admin password has already been claimed.');
   }
-  if (!password || password.trim().length < 8) {
+  const trimmed = (password ?? '').trim();
+  if (trimmed.length < 8) {
     throw new Error('Password must be at least 8 characters long.');
   }
   const salt = generateSalt();
-  const hash = await sha256Hex(`${salt}:${password.trim()}`);
-  window.localStorage.setItem(STATIC_AUTH_KEY, JSON.stringify({ salt, hash }));
+  const hash = await sha256Hex(`${salt}:${trimmed}`);
+  const record: StaticAdminAuth = { salt, hash };
+  memoryStaticAuth = record;
+  try {
+    window.localStorage.setItem(STATIC_AUTH_KEY, JSON.stringify(record));
+  } catch {
+    // Keep memoryStaticAuth when localStorage is unavailable inside an iframe
+  }
   return {
     token: `${STATIC_TOKEN_PREFIX}${generateSalt()}`,
     expiresAt: Date.now() + 1000 * 60 * 60 * 12,
@@ -222,7 +245,7 @@ export async function loginStaticAdmin(
   if (!stored) {
     throw new Error('Initial admin password has not been set up yet.');
   }
-  const candidate = await sha256Hex(`${stored.salt}:${password}`);
+  const candidate = await sha256Hex(`${stored.salt}:${(password ?? '').trim()}`);
   if (candidate !== stored.hash) {
     throw new Error('Invalid admin password.');
   }

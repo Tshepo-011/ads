@@ -283,7 +283,9 @@ export function AdminPage() {
           <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
             {authState.requiresSetup
               ? 'Set your initial administrator password to secure article publishing, Adsterra ad management, and analytics.'
-              : 'Enter your administrator password to manage content, Adsterra monetization slots, and site settings.'}
+              : authState.configuredViaEnv
+                ? 'Enter the ADMIN_PASSCODE configured in your app secrets to open the dashboard.'
+                : 'Enter your administrator password to manage content, Adsterra monetization slots, and site settings.'}
           </p>
 
           {authState.loading ? (

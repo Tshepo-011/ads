@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <base target="_top" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var key = (params.get('key') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        var src = params.get('src') || '';
+        var channel = (params.get('ch') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        var width = Math.max(100, Math.min(1200, parseInt(params.get('w') || '300', 10) || 300));
+        var height = Math.max(40, Math.min(1000, parseInt(params.get('h') || '250', 10) || 250));
+
+        var safeSrc = '';
+        try {
+          var parsed = new URL(src);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            safeSrc = parsed.toString();
+          }
+        } catch (e) {
+          safeSrc = '';
+        }
+
+        window.__vpNotify = function (status) {
+          try {
+            window.parent.postMessage(
+              { type: 'vp-ad-status', channel: channel, status: status },
+              '*',
+            );
+          } catch (e) {
+            // ignore postMessage errors
+          }
+        };
+
+        if (!key || !safeSrc) {
+          window.__vpNotify('unfilled');
+          return;
+        }
+
+        window.atOptions = {
+          key: key,
+          format: 'iframe',
+          height: height,
+          width: width,
+          params: {},
+        };
+
+        window.__vpScriptSrc = safeSrc;
+      })();
+    </script>
+  </head>
+  <body>
+    <script>
+      (function () {
+        if (!window.__vpScriptSrc) return;
+        var escapedSrc = window.__vpScriptSrc
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        document.write(
+          '<script data-cfasync="false" src="' +
+            escapedSrc +
+            '" onerror="window.__vpNotify(\'unfilled\')"><\/script>',
+        );
+      })();
+    </script>
+    <script>
+      (function () {
+        if (!window.__vpScriptSrc) return;
+        var attempts = 0;
+        var timer = setInterval(function () {
+          attempts++;
+          var hasNode =
+            document.body &&
+            document.body.querySelector('iframe, img, a, ins, div, canvas, svg, object, embed');
+          if (hasNode) {
+            clearInterval(timer);
+            window.__vpNotify('filled');
+          } else if (attempts >= 10) {
+            clearInterval(timer);
+            window.__vpNotify('unfilled');
+          }
+        }, 500);
+      })();
+    </script>
+  </body>
+</html>

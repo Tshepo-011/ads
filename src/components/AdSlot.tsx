@@ -23,56 +23,6 @@ function sanitizeHttpUrl(raw: string): string {
   return '';
 }
 
-function buildAtOptionsHtml(ad: AdPlacement, safeUrl: string, channelId: string): string {
-  const safeKey = ad.atOptionsKey.replace(/[^a-zA-Z0-9_-]/g, '');
-  const safeWidth = Math.max(100, Math.min(1200, Number(ad.width) || 300));
-  const safeHeight = Math.max(40, Math.min(1000, Number(ad.height) || 250));
-  const escapedUrl = safeUrl
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-  const safeChannel = channelId.replace(/[^a-zA-Z0-9_-]/g, '');
-
-  return `<!doctype html>
-<html>
-  <head><base target="_top" /></head>
-  <body style="margin:0;padding:0;overflow:hidden;display:flex;justify-content:center;align-items:center;background:transparent;">
-    <script>
-      var atOptions = {
-        'key': '${safeKey}',
-        'format': 'iframe',
-        'height': ${safeHeight},
-        'width': ${safeWidth},
-        'params': {}
-      };
-    </script>
-    <script
-      data-cfasync="false"
-      src="${escapedUrl}"
-      onload="window.__vpLoaded = true;"
-      onerror="window.parent.postMessage({ type: 'vp-ad-status', channel: '${safeChannel}', status: 'unfilled' }, '*');"
-    ></script>
-    <script>
-      (function checkCreative() {
-        var attempts = 0;
-        var timer = setInterval(function () {
-          attempts++;
-          var hasNode = document.body && document.body.querySelector('iframe, img, a, ins, div, canvas, svg, object, embed');
-          if (hasNode) {
-            clearInterval(timer);
-            window.parent.postMessage({ type: 'vp-ad-status', channel: '${safeChannel}', status: 'filled' }, '*');
-          } else if (attempts >= 8) {
-            clearInterval(timer);
-            window.parent.postMessage({ type: 'vp-ad-status', channel: '${safeChannel}', status: 'unfilled' }, '*');
-          }
-        }, 500);
-      })();
-    </script>
-  </body>
-</html>`;
-}
-
 function getSlotMinHeight(ad: AdPlacement): string {
   if (ad.height >= 600) return 'min-h-[600px]';
   if (ad.height >= 300) return 'min-h-[300px]';
@@ -83,13 +33,31 @@ function getSlotMinHeight(ad: AdPlacement): string {
 }
 
 function BannerFrame({ ad, compact = false }: { ad: AdPlacement; compact?: boolean }) {
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [status, setStatus] = useState<CreativeState>('loading');
   const safeUrl = useMemo(() => sanitizeHttpUrl(ad.scriptUrl), [ad.scriptUrl]);
+  const safeKey = useMemo(
+    () => (ad.atOptionsKey || '').replace(/[^a-zA-Z0-9_-]/g, ''),
+    [ad.atOptionsKey],
+  );
   const channelId = useMemo(
     () => `${ad.id}-${Math.random().toString(36).slice(2, 10)}`,
-    [ad.id, ad.atOptionsKey, safeUrl],
+    [ad.id, safeKey, safeUrl],
   );
+
+  const width = ad.width || 300;
+  const height = ad.height || 250;
+
+  const frameSrc = useMemo(() => {
+    if (!safeUrl || !safeKey) return '';
+    const params = new URLSearchParams({
+      key: safeKey,
+      w: String(width),
+      h: String(height),
+      src: safeUrl,
+      ch: channelId,
+    });
+    return `/ad-frame.html?${params.toString()}`;
+  }, [safeUrl, safeKey, width, height, channelId]);
 
   useEffect(() => {
     setStatus('loading');
@@ -103,26 +71,7 @@ function BannerFrame({ ad, compact = false }: { ad: AdPlacement; compact?: boole
     return () => window.removeEventListener('message', onMessage);
   }, [channelId]);
 
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !safeUrl || !ad.atOptionsKey) return;
-
-    try {
-      const doc = iframe.contentDocument;
-      if (!doc) return;
-      const html = buildAtOptionsHtml(ad, safeUrl, channelId);
-      doc.open();
-      doc.write(html);
-      doc.close();
-    } catch {
-      setStatus('unfilled');
-    }
-  }, [ad, safeUrl, channelId]);
-
-  if (!safeUrl || !ad.atOptionsKey) return null;
-
-  const width = ad.width || 300;
-  const height = ad.height || 250;
+  if (!frameSrc) return null;
 
   return (
     <div
@@ -131,7 +80,7 @@ function BannerFrame({ ad, compact = false }: { ad: AdPlacement; compact?: boole
     >
       {status === 'unfilled' && (
         <div
-          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 border border-dashed border-zinc-300/80 bg-white/70 px-3 text-center ${
+          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 border border-dashed border-zinc-300/80 bg-white/80 px-3 text-center ${
             compact ? 'text-[11px]' : 'text-xs'
           }`}
         >
@@ -140,14 +89,14 @@ function BannerFrame({ ad, compact = false }: { ad: AdPlacement; compact?: boole
           </span>
           {!compact && (
             <span className="font-mono text-[10px] text-zinc-500">
-              Unit {ad.atOptionsKey.slice(0, 12)}… · Active (blocked by ad-blocker or awaiting domain fill)
+              Key {safeKey.slice(0, 12)}… · Active (ad-blocker or domain verification pending)
             </span>
           )}
         </div>
       )}
       <iframe
-        ref={iframeRef}
         title={ad.name}
+        src={frameSrc}
         width={width}
         height={height}
         scrolling="no"
@@ -213,8 +162,8 @@ function NativeBannerMount({ ad }: { ad: AdPlacement }) {
       if (checkPopulated()) return;
       pollTimer = window.setInterval(() => {
         attempts++;
-        if (checkPopulated() || attempts >= 8) {
-          if (attempts >= 8) setStatus('unfilled');
+        if (checkPopulated() || attempts >= 10) {
+          if (attempts >= 10) setStatus('unfilled');
           if (pollTimer !== null) {
             window.clearInterval(pollTimer);
             pollTimer = null;
@@ -238,14 +187,14 @@ function NativeBannerMount({ ad }: { ad: AdPlacement }) {
   return (
     <div className="relative w-full min-h-[96px]">
       {status === 'unfilled' && (
-        <div className="pointer-events-none flex min-h-[96px] flex-col items-center justify-center gap-1 border border-dashed border-zinc-300/80 bg-white/70 px-4 py-3 text-center">
+        <div className="pointer-events-none absolute inset-0 flex min-h-[96px] flex-col items-center justify-center gap-1 border border-dashed border-zinc-300/80 bg-white/80 px-4 py-3 text-center">
           <span className="text-xs font-semibold text-zinc-700">{ad.name}</span>
           <span className="font-mono text-[10px] text-zinc-500">
-            Native container active ({ad.containerId || 'script'}) · Blocked by ad-blocker or awaiting domain fill
+            Native container active ({ad.containerId || 'script'}) · Ad-blocker or domain verification pending
           </span>
         </div>
       )}
-      <div ref={hostRef} className={status === 'unfilled' ? 'hidden' : 'w-full'} />
+      <div ref={hostRef} className="relative z-10 w-full" />
     </div>
   );
 }

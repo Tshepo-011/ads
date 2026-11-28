@@ -45,11 +45,11 @@ class ApiNotFoundError extends Error {
 }
 
 function isApiMissingResponse(res: Response): boolean {
-  if (res.status === 404 || res.status === 405) {
+  if (res.status === 404 || res.status === 405 || res.status === 501) {
     return true;
   }
-  const ct = res.headers.get('content-type') || '';
-  if (res.ok && !ct.includes('application/json')) {
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (!ct.includes('application/json')) {
     return true;
   }
   return false;
@@ -129,7 +129,7 @@ export async function fetchAdminAuthState(): Promise<{
     const res = await fetch('/api/admin/auth-state');
     return await parseJsonResponse(res);
   } catch (err) {
-    if (err instanceof ApiNotFoundError) {
+    if (err instanceof ApiNotFoundError || err instanceof TypeError) {
       return getStaticAuthState();
     }
     throw err;

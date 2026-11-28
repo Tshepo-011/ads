@@ -79,12 +79,16 @@ export function claimAdminPasscode(password: string): { ok: boolean; error?: str
 }
 
 export function verifyAdminPasscode(password: string): boolean {
-  if (typeof password !== 'string' || password.length === 0) {
+  if (typeof password !== 'string') {
+    return false;
+  }
+  const candidate = password.trim();
+  if (candidate.length === 0) {
     return false;
   }
   const envPass = process.env.ADMIN_PASSCODE?.trim() ?? '';
   if (envPass.length > 0) {
-    const candidateHash = crypto.createHash('sha256').update(password).digest('hex');
+    const candidateHash = crypto.createHash('sha256').update(candidate).digest('hex');
     const envHash = crypto.createHash('sha256').update(envPass).digest('hex');
     return timingSafeMatch(candidateHash, envHash);
   }
@@ -92,7 +96,7 @@ export function verifyAdminPasscode(password: string): boolean {
   if (!stored) {
     return false;
   }
-  const { hash } = hashPassword(password, stored.salt);
+  const { hash } = hashPassword(candidate, stored.salt);
   return timingSafeMatch(hash, stored.hash);
 }
 
