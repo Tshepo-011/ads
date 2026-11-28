@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { getInitialPublicBootstrap } from '../../shared/defaultContent';
 import { fetchPublicBootstrap } from '../lib/api';
-import type { AdPlacement, Article, Category, SiteSettings } from '../types';
+import type { AdPlacement, Article, Category, PublicBootstrapData, SiteSettings } from '../types';
 
 interface SiteContextValue {
   loading: boolean;
@@ -19,31 +20,44 @@ interface SiteContextValue {
   setAdminToken: (token: string | null) => void;
 }
 
-const DEFAULT_SETTINGS: SiteSettings = {
-  siteName: 'VervePress',
-  tagline: 'Culture, Discovery & Modern Velocity',
-  siteDescription:
-    'Discover trending news, technology breakthroughs, entertainment, sports, lifestyle, and fascinating facts on VervePress.',
-  googleAnalyticsId: '',
-  contactEmail: 'editorial@vervepress.media',
-  twitterHandle: '@vervepress',
-  facebookUrl: '',
-  instagramUrl: '',
-  cookieConsentEnabled: true,
-  cookieConsentText:
-    'VervePress uses essential cookies, Google Analytics, and Adsterra advertising partners to measure audience reach and keep our journalism free.',
-  adsTxtContent: '',
-};
+function readEmbeddedBootstrap(): PublicBootstrapData {
+  if (typeof document !== 'undefined') {
+    try {
+      const el = document.getElementById('__VERVEPRESS_BOOTSTRAP__');
+      if (el?.textContent) {
+        const parsed = JSON.parse(el.textContent) as Partial<PublicBootstrapData>;
+        const fallback = getInitialPublicBootstrap();
+        return {
+          settings: parsed.settings ?? fallback.settings,
+          categories:
+            Array.isArray(parsed.categories) && parsed.categories.length > 0
+              ? parsed.categories
+              : fallback.categories,
+          articles:
+            Array.isArray(parsed.articles) && parsed.articles.length > 0
+              ? parsed.articles
+              : fallback.articles,
+          ads: Array.isArray(parsed.ads) && parsed.ads.length > 0 ? parsed.ads : fallback.ads,
+        };
+      }
+    } catch {
+      // Ignore malformed embedded JSON and use built-in fallback
+    }
+  }
+  return getInitialPublicBootstrap();
+}
+
+const INITIAL_BOOTSTRAP = readEmbeddedBootstrap();
 
 const CONSENT_STORAGE_KEY = 'vervepress_cookie_consent_v1';
 
 const SiteContext = createContext<SiteContextValue>({
-  loading: true,
+  loading: false,
   error: null,
-  settings: DEFAULT_SETTINGS,
-  categories: [],
-  articles: [],
-  ads: [],
+  settings: INITIAL_BOOTSTRAP.settings,
+  categories: INITIAL_BOOTSTRAP.categories,
+  articles: INITIAL_BOOTSTRAP.articles,
+  ads: INITIAL_BOOTSTRAP.ads,
   consentAccepted: false,
   consentDeclined: false,
   consentDismissed: true,
@@ -55,12 +69,12 @@ const SiteContext = createContext<SiteContextValue>({
 });
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [ads, setAds] = useState<AdPlacement[]>([]);
+  const [settings, setSettings] = useState<SiteSettings>(() => INITIAL_BOOTSTRAP.settings);
+  const [categories, setCategories] = useState<Category[]>(() => INITIAL_BOOTSTRAP.categories);
+  const [articles, setArticles] = useState<Article[]>(() => INITIAL_BOOTSTRAP.articles);
+  const [ads, setAds] = useState<AdPlacement[]>(() => INITIAL_BOOTSTRAP.ads);
   const [adminToken, setAdminToken] = useState<string | null>(null);
 
   const [consentState, setConsentState] = useState<'accepted' | 'declined' | 'unset'>(() => {
@@ -78,10 +92,16 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const refreshSiteData = useCallback(async () => {
     try {
       const data = await fetchPublicBootstrap();
-      setSettings(data.settings);
-      setCategories(data.categories);
-      setArticles(data.articles);
-      setAds(data.ads);
+      if (data.settings) setSettings(data.settings);
+      if (Array.isArray(data.categories) && data.categories.length > 0) {
+        setCategories(data.categories);
+      }
+      if (Array.isArray(data.articles)) {
+        setArticles(data.articles);
+      }
+      if (Array.isArray(data.ads) && data.ads.length > 0) {
+        setAds(data.ads);
+      }
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load site content.');

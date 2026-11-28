@@ -82,7 +82,7 @@ export function GlobalScripts() {
         s.remove();
       }
     };
-  }, [ads, consentAccepted, settings.cookieConsentEnabled]);
+  }, [ads, consentAccepted, consentDeclined, settings.cookieConsentEnabled]);
 
   return null;
 }

@@ -408,7 +408,7 @@ async function startServer(): Promise<void> {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
 
@@ -444,15 +444,28 @@ async function startServer(): Promise<void> {
 }
 
 function injectDynamicArticleMeta(html: string, req: Request): string {
+  const bootstrap = getPublicBootstrap();
+  const safeBootstrapPayload = {
+    settings: bootstrap.settings,
+    categories: bootstrap.categories,
+    articles: bootstrap.articles,
+    ads: bootstrap.ads.map(({ rawCode: _raw, ...safeAd }) => safeAd),
+  };
+  const serializedBootstrap = JSON.stringify(safeBootstrapPayload).replace(/</g, '\\u003c');
+  let result = html.replace(
+    '</head>',
+    () => `  <script id="__VERVEPRESS_BOOTSTRAP__" type="application/json">${serializedBootstrap}</script>\n  </head>`,
+  );
+
   const pathname = req.path || '/';
   const match = pathname.match(/^\/article\/([^/?#]+)/);
   if (!match) {
-    return html;
+    return result;
   }
   const slug = decodeURIComponent(match[1]);
   const article = getArticleBySlug(slug);
   if (!article || article.status !== 'published') {
-    return html;
+    return result;
   }
   const title = escapeHtmlAttr(article.seoTitle || article.title);
   const desc = escapeHtmlAttr(article.seoDescription || article.description);
@@ -463,7 +476,7 @@ function injectDynamicArticleMeta(html: string, req: Request): string {
       : `${baseUrl}${article.featuredImage}`
     : '';
 
-  let result = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+  result = result.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
   result = result.replace(
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="description" content="${desc}" />`,
