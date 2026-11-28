@@ -47,11 +47,17 @@ export function GlobalScripts() {
     }
 
     const globalIds = ['popunder-script', 'social-bar-script'] as const;
+    const headTagIds: Record<(typeof globalIds)[number], string> = {
+      'popunder-script': 'adsterra-head-popunder',
+      'social-bar-script': 'adsterra-head-social-bar',
+    };
     const mountedScripts: HTMLScriptElement[] = [];
 
     for (const id of globalIds) {
       const placement = ads.find((a) => a.id === id);
+      const headEl = document.getElementById(headTagIds[id]);
       if (!placement || !placement.enabled || !placement.scriptUrl) {
+        if (headEl) headEl.remove();
         continue;
       }
       let safeUrl = '';
@@ -66,14 +72,17 @@ export function GlobalScripts() {
       if (!safeUrl) continue;
 
       const domId = `adsterra-global-${id}`;
-      if (document.getElementById(domId)) continue;
+      const existingBySrc = Array.from(document.querySelectorAll('script[src]')).find(
+        (el) => el.getAttribute('src') === safeUrl,
+      );
+      if (document.getElementById(domId) || existingBySrc) continue;
 
       const script = document.createElement('script');
       script.id = domId;
       script.async = true;
       script.setAttribute('data-cfasync', 'false');
       script.src = safeUrl;
-      document.body.appendChild(script);
+      document.head.appendChild(script);
       mountedScripts.push(script);
     }
 
