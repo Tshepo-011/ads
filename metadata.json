@@ -1,0 +1,6 @@
+{
+  "name": "VervePress",
+  "description": "Discover trending news, technology breakthroughs, entertainment, sports, lifestyle, and fascinating facts on VervePress.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
