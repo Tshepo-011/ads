@@ -40,8 +40,7 @@ import type { AdPlacement, Article, Category, SiteSettings } from '../types';
 type AdminTab = 'overview' | 'articles' | 'categories' | 'ads' | 'settings' | 'messages';
 
 export function AdminPage() {
-  const { refreshSiteData } = useSite();
-  const [token, setToken] = useState<string | null>(null);
+  const { refreshSiteData, adminToken: token, setAdminToken: setToken } = useSite();
   const [authState, setAuthState] = useState<{
     loading: boolean;
     requiresSetup: boolean;
@@ -112,11 +111,23 @@ export function AdminPage() {
       setAdDrafts(nextAds);
       setSettingsDraft(data.settings);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to load dashboard.');
+      const message = err instanceof Error ? err.message : 'Unable to load dashboard.';
+      if (/session|authentication|401/i.test(message)) {
+        setToken(null);
+        setAuthError('Session expired. Please sign in again.');
+      } else {
+        showToast(message);
+      }
     } finally {
       setLoadingDashboard(false);
     }
-  }, [showToast]);
+  }, [setToken, showToast]);
+
+  useEffect(() => {
+    if (token && !dashboard) {
+      void loadDashboard(token);
+    }
+  }, [token, dashboard, loadDashboard]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -944,6 +955,25 @@ export function AdminPage() {
                           ads.txt <ExternalLink className="h-3 w-3" />
                         </a>
                       </div>
+                    </div>
+
+                    <div
+                      className={`border p-4 text-xs leading-relaxed ${
+                        authState.configuredViaEnv
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : 'border-amber-200 bg-amber-50 text-amber-950'
+                      }`}
+                    >
+                      <p className="font-semibold">
+                        {authState.configuredViaEnv
+                          ? 'Publishing Login Ready (ADMIN_PASSCODE Secret Active)'
+                          : 'Publishing Login Tip: Set ADMIN_PASSCODE in Settings → Secrets'}
+                      </p>
+                      <p className="mt-1">
+                        {authState.configuredViaEnv
+                          ? 'Your admin login uses the ADMIN_PASSCODE environment secret and will work identically on your published website URL.'
+                          : 'Right now your password is stored locally in this preview. Before publishing your website, add ADMIN_PASSCODE in AI Studio Settings → Secrets with your chosen password so your admin login works immediately on the live published URL.'}
+                      </p>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

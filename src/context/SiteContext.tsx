@@ -14,6 +14,8 @@ interface SiteContextValue {
   acceptConsent: () => void;
   declineConsent: () => void;
   refreshSiteData: () => Promise<void>;
+  adminToken: string | null;
+  setAdminToken: (token: string | null) => void;
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -46,6 +48,8 @@ const SiteContext = createContext<SiteContextValue>({
   acceptConsent: () => {},
   declineConsent: () => {},
   refreshSiteData: async () => {},
+  adminToken: null,
+  setAdminToken: () => {},
 });
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
@@ -55,6 +59,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
   const [ads, setAds] = useState<AdPlacement[]>([]);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
 
   const [consentState, setConsentState] = useState<'accepted' | 'declined' | 'unset'>(() => {
     try {
@@ -119,6 +124,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         acceptConsent,
         declineConsent,
         refreshSiteData,
+        adminToken,
+        setAdminToken,
       }}
     >
       {children}
