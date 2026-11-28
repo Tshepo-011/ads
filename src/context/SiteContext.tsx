@@ -10,6 +10,7 @@ interface SiteContextValue {
   articles: Article[];
   ads: AdPlacement[];
   consentAccepted: boolean;
+  consentDeclined: boolean;
   consentDismissed: boolean;
   acceptConsent: () => void;
   declineConsent: () => void;
@@ -44,6 +45,7 @@ const SiteContext = createContext<SiteContextValue>({
   articles: [],
   ads: [],
   consentAccepted: false,
+  consentDeclined: false,
   consentDismissed: true,
   acceptConsent: () => {},
   declineConsent: () => {},
@@ -120,6 +122,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         articles,
         ads,
         consentAccepted: consentState === 'accepted',
+        consentDeclined: consentState === 'declined',
         consentDismissed: consentState !== 'unset',
         acceptConsent,
         declineConsent,

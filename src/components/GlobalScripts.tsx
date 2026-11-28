@@ -9,7 +9,7 @@ declare global {
 }
 
 export function GlobalScripts() {
-  const { settings, ads, consentAccepted } = useSite();
+  const { settings, ads, consentAccepted, consentDeclined } = useSite();
 
   // Google Analytics (GA4) loader when configured and consented
   useEffect(() => {
@@ -42,7 +42,7 @@ export function GlobalScripts() {
 
   // Global Adsterra Popunder & Social Bar script loader
   useEffect(() => {
-    if (!consentAccepted && settings.cookieConsentEnabled) {
+    if (consentDeclined && settings.cookieConsentEnabled) {
       return;
     }
 

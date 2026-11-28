@@ -38,7 +38,10 @@ import {
 import type { AdPlacementId } from './src/types.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_PROD =
+  process.env.NODE_ENV === 'production' ||
+  (process.env.VITE_DEV_SERVER !== 'true' &&
+    fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html')));
 
 const ALLOWED_IMAGE_MIMES: Record<string, string> = {
   'image/jpeg': '.jpg',

@@ -74,7 +74,6 @@ function BannerFrame({ ad }: { ad: AdPlacement }) {
       width={ad.width || 300}
       height={ad.height || 250}
       scrolling="no"
-      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-top-navigation-by-user-activation"
       className="max-w-full border-0 bg-transparent"
       style={{
         width: `${ad.width || 300}px`,
