@@ -18,8 +18,8 @@ export const INITIAL_SETTINGS: SiteSettings = {
   instagramUrl: 'https://instagram.com/vervepress',
   cookieConsentEnabled: true,
   cookieConsentText:
-    'VervePress uses essential cookies, Google Analytics, and Adsterra advertising partners to measure audience reach and keep our journalism free.',
-  adsTxtContent: '# Add your Adsterra or authorized digital sellers entries here\n',
+    'VervePress uses essential cookies, analytics, and advertising partners (including Monetag and Adsterra) to measure audience reach and keep our journalism free.',
+  adsTxtContent: '# Add your Monetag, Adsterra, or authorized digital sellers entries here\n',
 };
 
 export const INITIAL_CATEGORIES: Category[] = [
@@ -580,10 +580,10 @@ export const INITIAL_ADS: AdPlacement[] = [
   {
     id: 'popunder-script',
     name: 'Adsterra Popunder Script',
-    description: 'Global Adsterra Popunder script URL injected cleanly when enabled.',
+    description: 'Global Adsterra Popunder script URL injected cleanly when enabled (disabled by default to avoid Monetag redirect conflicts).',
     placementType: 'script',
     dimensions: 'Global Script',
-    enabled: true,
+    enabled: false,
     scriptUrl: 'https://abscloud.org/1/652a4543f4cc178d349678e203286289',
     atOptionsKey: '',
     width: 0,
@@ -595,10 +595,10 @@ export const INITIAL_ADS: AdPlacement[] = [
   {
     id: 'social-bar-script',
     name: 'Adsterra Social Bar Script',
-    description: 'Global Adsterra Social Bar script URL injected cleanly when enabled.',
+    description: 'Global Adsterra Social Bar script URL injected cleanly when enabled (disabled by default to avoid Monetag overlay conflicts).',
     placementType: 'script',
     dimensions: 'Global Script',
-    enabled: true,
+    enabled: false,
     scriptUrl: 'https://bauval.org/14/599384388659e65e8478ac58fbb98e46',
     atOptionsKey: '',
     width: 0,

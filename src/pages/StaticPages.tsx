@@ -33,7 +33,7 @@ export function AboutPage() {
           Every feature published on {settings.siteName} goes through human editorial review for
           factual accuracy, clarity, and source attribution. To keep our journalism open and free
           for readers worldwide without paywalls, {settings.siteName} is supported by advertising
-          partnerships including Adsterra.
+          partnerships including Monetag and Adsterra.
         </p>
         <h2 className="pt-4 font-editorial text-2xl font-semibold text-zinc-950">
           Get in Touch
@@ -226,7 +226,7 @@ export function PrivacyPolicyPage() {
     <main className="mx-auto max-w-[820px] px-4 py-12 sm:px-6">
       <SeoHead
         title={`Privacy Policy — ${settings.siteName}`}
-        description={`Privacy policy, cookie usage, Google Analytics, and Adsterra advertising disclosures for ${settings.siteName}.`}
+        description={`Privacy policy, cookie usage, analytics, and advertising disclosures (Monetag & Adsterra) for ${settings.siteName}.`}
         canonicalPath="/privacy-policy"
       />
       <p className="text-xs font-semibold text-red-700">Legal &amp; Privacy</p>
@@ -253,15 +253,15 @@ export function PrivacyPolicyPage() {
         </p>
 
         <h2 className="pt-3 font-editorial text-xl font-semibold text-zinc-950">
-          2. Cookies &amp; Adsterra Advertising Partners
+          2. Cookies &amp; Third-Party Advertising Partners
         </h2>
         <p>
           {settings.siteName} partners with third-party advertising networks, including{' '}
-          <strong>Adsterra</strong>, to display advertisements across articles and feeds. Third-party
-          ad servers may use cookies, JavaScript, or web beacons within their respective
-          advertisements to measure campaign effectiveness and personalize ad relevance.{' '}
-          {settings.siteName} has no direct access to or control over cookies placed by third-party
-          advertisers.
+          <strong>Monetag</strong> and <strong>Adsterra</strong>, to display advertisements across
+          articles and feeds. Third-party ad servers may use cookies, JavaScript, or web beacons
+          within their respective advertisements to measure campaign effectiveness and personalize ad
+          relevance. {settings.siteName} has no direct access to or control over cookies placed by
+          third-party advertisers.
         </p>
 
         <h2 className="pt-3 font-editorial text-xl font-semibold text-zinc-950">
@@ -328,8 +328,9 @@ export function TermsPage() {
           3. Third-Party Links &amp; Advertisements
         </h2>
         <p>
-          Our pages contain advertisements served by Adsterra and links to external resources. We do
-          not control and are not responsible for the content or practices of external websites.
+          Our pages contain advertisements served by third-party networks such as Monetag and
+          Adsterra, as well as links to external resources. We do not control and are not
+          responsible for the content or practices of external websites.
         </p>
       </div>
     </main>
@@ -367,8 +368,8 @@ export function DisclaimerPage() {
         </h2>
         <p>
           {settings.siteName} displays clearly labeled display, native, and interactive
-          advertisements powered by Adsterra. Advertising placements are separated from editorial
-          reporting and do not imply endorsement by our newsroom.
+          advertisements powered by Monetag and Adsterra. Advertising placements are separated from
+          editorial reporting and do not imply endorsement by our newsroom.
         </p>
       </div>
     </main>

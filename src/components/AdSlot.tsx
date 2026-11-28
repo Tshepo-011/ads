@@ -80,18 +80,13 @@ function BannerFrame({ ad, compact = false }: { ad: AdPlacement; compact?: boole
     >
       {status === 'unfilled' && (
         <div
-          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 border border-dashed border-zinc-300/80 bg-white/80 px-3 text-center ${
+          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 border border-dashed border-zinc-200 bg-white/80 px-3 text-center ${
             compact ? 'text-[11px]' : 'text-xs'
           }`}
         >
-          <span className="font-semibold text-zinc-700">
-            {compact ? `Adsterra ${ad.dimensions}` : `${ad.name} (${ad.dimensions})`}
+          <span className="font-medium text-zinc-500">
+            {compact ? `Sponsored · ${ad.dimensions}` : `Sponsored Space · ${ad.dimensions}`}
           </span>
-          {!compact && (
-            <span className="font-mono text-[10px] text-zinc-500">
-              Key {safeKey.slice(0, 12)}… · Active (ad-blocker or domain verification pending)
-            </span>
-          )}
         </div>
       )}
       <iframe
@@ -187,11 +182,8 @@ function NativeBannerMount({ ad }: { ad: AdPlacement }) {
   return (
     <div className="relative w-full min-h-[96px]">
       {status === 'unfilled' && (
-        <div className="pointer-events-none absolute inset-0 flex min-h-[96px] flex-col items-center justify-center gap-1 border border-dashed border-zinc-300/80 bg-white/80 px-4 py-3 text-center">
-          <span className="text-xs font-semibold text-zinc-700">{ad.name}</span>
-          <span className="font-mono text-[10px] text-zinc-500">
-            Native container active ({ad.containerId || 'script'}) · Ad-blocker or domain verification pending
-          </span>
+        <div className="pointer-events-none absolute inset-0 flex min-h-[96px] flex-col items-center justify-center gap-1 border border-dashed border-zinc-200 bg-white/80 px-4 py-3 text-center">
+          <span className="text-xs font-medium text-zinc-500">Sponsored Recommendations</span>
         </div>
       )}
       <div ref={hostRef} className="relative z-10 w-full" />
