@@ -61,6 +61,9 @@ export function EditorialSidebar({ excludeSlug }: { excludeSlug?: string }) {
         </ol>
       </section>
 
+      {/* Mid-Sidebar 160x300 Adsterra Unit */}
+      <AdSlot placementId="sidebar-mid" />
+
       {/* Explore Topics */}
       <section className="border border-zinc-200 bg-white p-5">
         <h2 className="border-b border-zinc-200 pb-3 font-editorial text-lg font-semibold text-zinc-950">

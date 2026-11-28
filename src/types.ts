@@ -5,6 +5,7 @@ export type AdPlacementId =
   | 'article-in-content'
   | 'article-bottom'
   | 'sidebar-top'
+  | 'sidebar-mid'
   | 'sidebar-sticky'
   | 'mobile-sticky-footer'
   | 'popunder-script'

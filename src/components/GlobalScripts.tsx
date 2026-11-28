@@ -71,6 +71,7 @@ export function GlobalScripts() {
       const script = document.createElement('script');
       script.id = domId;
       script.async = true;
+      script.setAttribute('data-cfasync', 'false');
       script.src = safeUrl;
       document.body.appendChild(script);
       mountedScripts.push(script);
